@@ -8,6 +8,8 @@ from tqdm import tqdm
 import time
 import os
 import glob
+import subprocess
+import sys
 import pandas as pd # Make sure you have pandas installed!
 
 # --- Text Processing & Chunking
@@ -16,8 +18,16 @@ try:
     nlp = spacy.load("en_core_web_sm")
 except OSError:
     print("Downloading spaCy model...")
-    os.system("python -m spacy download en_core_web_sm")
+    # The running interpreter, so the model lands in the environment that will load it.
+    subprocess.run([sys.executable, "-m", "spacy", "download", "en_core_web_sm"], check=True)
     nlp = spacy.load("en_core_web_sm")
+
+def summary_output_path(file_path):
+    """Path of the summarized copy, beside the input and never equal to it."""
+    folder, name = os.path.split(file_path)
+    stem, _ = os.path.splitext(name)
+    return os.path.join(folder, stem + "_with_summaries.csv")
+
 
 def extract_text_from_pdf(file_path):
     """
@@ -158,8 +168,7 @@ def process_csv_file(file_path, summarizer, report_column_name='Report'):
         print(f"Column '{report_column_name}' not found in CSV '{os.path.basename(file_path)}'. Skipping.")
         return
 
-    output_dir = os.path.dirname(file_path)
-    output_path = os.path.join(output_dir, os.path.basename(file_path).replace('.csv', '_with_summaries.csv'))
+    output_path = summary_output_path(file_path)
 
     df['summary'] = ''
     
